@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>量化策略公開網站 · EXT 全市場動量多空</title>
+<meta name="description" content="EXT 全市場動量多空策略公開儀表板：回測績效、BTC 崩盤閘門即時狀態、紙上追蹤紀錄。回測不代表未來績效。">
+<style>
+:root{
+  --bg:#e8e8e6; --panel:#f7f7f5; --card:#ffffff; --ink:#111110; --muted:#6f6f6a;
+  --line:#e3e3de; --soft:#efefec; --black:#0c0c0b; --black-ink:#f5f5f2; --black-muted:#a9a9a2;
+  --red:#d64541; --green:#1d9e6c; --pill:#ffffff;
+  --shadow:0 1px 2px rgba(20,20,18,.05),0 12px 32px rgba(20,20,18,.06);
+}
+[data-theme="dark"]{
+  --bg:#101010; --panel:#171716; --card:#1e1e1c; --ink:#f2f2ee; --muted:#a3a39b;
+  --line:#2c2c29; --soft:#262624; --black:#050505; --pill:#1e1e1c;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  padding:18px 14px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  font-variant-numeric:tabular-nums;}
+button{font:inherit;cursor:pointer;min-height:36px}
+.wrap{max-width:1180px;margin:0 auto;background:var(--panel);border-radius:26px;
+  box-shadow:var(--shadow);padding:20px 26px 30px;border:1px solid var(--line)}
+/* header */
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:.01em}
+.logo .mark{width:32px;height:32px;border:1.6px solid var(--ink);border-radius:50%;
+  display:grid;place-items:center;flex:none}
+nav{margin:0 auto;background:var(--black);border-radius:999px;padding:4px;display:flex;gap:2px}
+nav button{background:transparent;border:0;color:#c9c9c2;border-radius:999px;
+  padding:7px 16px;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+nav button.on{background:#fff;color:#111;font-weight:600}
+.head-right{display:flex;gap:8px;align-items:center;margin-left:auto}
+.price-pill,.theme-btn{background:var(--pill);border:1px solid var(--line);color:var(--ink);
+  border-radius:999px;padding:7px 14px;font-size:13.5px;display:flex;align-items:center;gap:6px}
+.price-pill b{font-weight:700}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+.dot.off{background:var(--red)}
+/* title */
+.title-row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:30px 2px 18px}
+.eyebrow{font-size:11.5px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin:0 0 8px}
+h1{font-size:clamp(28px,4.4vw,38px);margin:0;letter-spacing:.01em;line-height:1.15}
+.sub{color:var(--muted);font-size:14px;margin:8px 0 0}
+.status-pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.spill{border:1px solid var(--line);background:var(--card);border-radius:999px;
+  padding:9px 16px;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.spill.black{background:var(--black);color:var(--black-ink);border-color:var(--black);font-weight:600}
+/* layout */
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card h2{font-size:17px;margin:0}
+.card h2 .en{font-weight:500;color:var(--ink)}
+.card .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+/* black main card */
+.main-card{background:var(--black);color:var(--black-ink);border-radius:20px;padding:26px;
+  position:relative;overflow:hidden;min-height:340px}
+.main-card .kicker{font-size:11.5px;letter-spacing:.14em;color:var(--black-muted);text-transform:uppercase;
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.main-card h2{font-size:clamp(24px,3.4vw,32px);margin:16px 0 10px;line-height:1.25;max-width:62%}
+.main-card .desc{color:#cfcfc7;font-size:14.5px;line-height:1.65;max-width:58%;margin:0}
+.big-num{font-size:clamp(56px,8vw,78px);font-weight:300;line-height:1;margin:34px 0 6px;
+  display:flex;align-items:center;gap:14px}
+.big-num .tag{font-size:12.5px;font-weight:600;background:#fff;color:#111;border-radius:999px;padding:5px 12px;white-space:nowrap}
+[data-theme="dark"] nav{border:1px solid #333330}
+.big-cap{color:var(--black-muted);font-size:13px;line-height:1.6;max-width:60%}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:#e6e6df}
+.legend i{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px}
+.orbit{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:340px;height:340px;pointer-events:none}
+.orbit .core{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.orbit .core .disc{width:86px;height:86px;border-radius:50%;background:#262624;display:grid;place-content:center}
+.orbit .core b{font-size:17px;display:block}
+.orbit .core span{font-size:11px;color:var(--black-muted)}
+/* rows */
+.rows{margin-top:8px}
+.row{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .ic{width:34px;height:34px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--ink)}
+.row .lab{font-size:14.5px}
+.row .lab small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.row .val{margin-left:auto;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.val.red{color:var(--red)} .val.green{color:var(--green)}
+.model-box{background:var(--soft);border-radius:16px;padding:18px;margin-top:16px}
+.model-box .top{display:flex;justify-content:space-between;font-size:11.5px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.model-box h3{margin:10px 0 6px;font-size:19px}
+.model-box p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+.model-btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 18px;font-size:13.5px}
+.btn.black{background:var(--black);color:var(--black-ink);border-color:var(--black);font-weight:600}
+.stat-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--soft);border-radius:16px;padding:18px;margin-top:16px}
+.stat-duo .k{font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.stat-duo .v{font-size:27px;font-weight:700;margin:4px 0 2px}
+.stat-duo .d{font-size:12.5px;color:var(--muted)}
+/* bars */
+.bars{display:flex;align-items:flex-end;gap:14px;height:150px;margin-top:26px;padding:0 4px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+.bar .bv{font-size:12px;color:var(--muted);font-weight:600}
+.bar .col{width:100%;max-width:38px;border-radius:7px;background:#cfcfc9}
+[data-theme="dark"] .bar .col{background:#3d3d39}
+.bar.hot .col{background:var(--black)}
+[data-theme="dark"] .bar.hot .col{background:#f2f2ee}
+.bar .by{font-size:12px;color:var(--muted)}
+/* sections / tabs */
+section.tab{display:none}
+section.tab.on{display:block}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.metric .k{font-size:12px;color:var(--muted);letter-spacing:.08em}
+.metric .v{font-size:32px;font-weight:700;margin:6px 0 4px}
+.metric .d{font-size:12.5px;color:var(--muted);line-height:1.55}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+th,td{text-align:right;padding:11px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;font-size:12.5px;letter-spacing:.06em}
+tr:last-child td{border-bottom:0}
+.note{color:var(--muted);font-size:13px;line-height:1.75}
+.timeline{margin-top:6px}
+.tl{display:flex;gap:16px;padding:16px 2px;border-bottom:1px solid var(--line)}
+.tl:last-child{border-bottom:0}
+.tl .date{flex:none;width:104px;color:var(--muted);font-size:13px;padding-top:2px}
+.tl h3{margin:0 0 5px;font-size:15.5px}
+.tl p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.step .no{font-size:12px;color:var(--muted);letter-spacing:.14em}
+.step h3{margin:8px 0 7px;font-size:16.5px}
+.step p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.7}
+.step code{background:var(--soft);border-radius:6px;padding:1px 7px;font-size:12.5px;color:var(--ink)}
+footer{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8;margin-top:28px}
+.live-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:12px}
+@media (max-width:900px){
+  .grid,.grid2,.steps{grid-template-columns:1fr}
+  .metrics{grid-template-columns:1fr 1fr}
+  nav{order:3;width:100%;margin:4px 0 0;justify-content:space-between}
+  nav button{padding:7px 10px;font-size:13px}
+  .head-right{margin-left:auto}
+  .main-card h2,.main-card .desc,.big-cap{max-width:100%}
+  .orbit{opacity:.35;right:-110px}
+  .status-pills{margin-left:0}
+  .wrap{padding:16px 16px 24px;border-radius:20px}
+  body{padding:10px 8px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .tl .date{width:82px}
+  table{font-size:13px}
+  th,td{padding:10px 5px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg></span>
+      EXT Quant
+    </div>
+    <nav id="nav" aria-label="頁面導覽">
+      <button class="on" data-tab="overview">▦ 總覽</button>
+      <button data-tab="backtest">▥ 回測</button>
+      <button data-tab="positions">◎ 持倉</button>
+      <button data-tab="records">☰ 紀錄</button>
+      <button data-tab="strategy">▤ 策略說明</button>
+    </nav>
+    <div class="head-right">
+      <span class="price-pill" title="BTC 永續合約即時價"><span class="dot" id="liveDot"></span>BTC <b id="btcPill">45,575</b></span>
+      <button class="theme-btn" id="themeBtn" aria-label="切換深淺色">☾ 深色</button>
+    </div>
+  </header>
+
+  <div class="title-row">
+    <div>
+      <p class="eyebrow">EXT · Momentum Long/Short · <span id="todayLabel">Friday, Dec 18</span></p>
+      <h1>全市場動量多空策略</h1>
+      <p class="sub">BTC <span id="btcSub">45,575</span> · <span id="btcChg">24h +6.5%</span></p>
+    </div>
+    <div class="status-pills">
+      <span class="spill"><span class="dot"></span>紙上追蹤中 · 每 60 秒自動更新</span>
+      <span class="spill black" id="gatePill">崩盤閘門：關閉</span>
+    </div>
+  </div>
+
+  <!-- 總覽 -->
+  <section class="tab on" id="tab-overview">
+    <div class="grid">
+      <div class="main-card">
+        <div class="kicker"><span>◎ 開單指標</span><span>·</span><span>Order Indicators</span><span>·</span><span id="srcLabel">公開行情即時</span></div>
+        <h2 id="gateHeadline">閘門關閉，不開新倉</h2>
+        <p class="desc" id="gateDesc">BTC 距 90 日高點回落 −47.4%，跌破 −25% 崩盤閘門。閘門關閉期間只監控、不進場，等回落收斂到 −25% 以內才恢復評估。</p>
+        <div class="big-num">2.13<span class="tag">回測 PF</span></div>
+        <p class="big-cap">主回測 2023-02 – 2026-12 · 5,405 筆 · 勝率 33% · 月中位 +3.73%（每筆冒險 0.5% 基準）· 已扣每邊 0.07% 成本與資金費率</p>
+        <div class="legend">
+          <span><i style="background:#d64541"></i><span id="legendGate">崩盤閘門關閉</span></span>
+          <span><i style="background:#fff"></i>夏普 1.61</span>
+          <span><i style="background:#fff"></i>最大回撤 −10.4%</span>
+        </div>
+        <div class="orbit" aria-hidden="true">
+          <svg width="340" height="340" viewBox="0 0 340 340">
+            <g fill="none" stroke="#3a3a36" stroke-width="1" stroke-dasharray="1 7" stroke-linecap="round">
+              <circle cx="170" cy="170" r="62"/><circle cx="170" cy="170" r="96"/>
+              <circle cx="170" cy="170" r="130"/><circle cx="170" cy="170" r="160"/>
+            </g>
+            <g fill="#e8e8e2">
+              <circle cx="232" cy="170" r="2.6"/><circle cx="126" cy="126" r="2.2"/><circle cx="196" cy="226" r="2.2"/>
+              <circle cx="266" cy="170" r="2.6"/><circle cx="170" cy="74" r="2.2"/><circle cx="102" cy="238" r="2.2"/>
+              <circle cx="300" cy="170" r="2.6"/><circle cx="78" cy="78" r="2.2"/><circle cx="238" cy="262" r="2.2"/>
+              <circle cx="170" cy="10" r="2.4"/><circle cx="42" cy="238" r="2.2"/><circle cx="286" cy="86" r="2.2"/>
+            </g>
+          </svg>
+          <div class="core"><div class="disc"><div><b>BTC</b><span>永續合約</span></div></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>目前狀態 · <span class="en">Current Status</span></h2>
+        <p class="hint">紙上模型狀態，非實際帳戶、不下真單</p>
+        <div class="model-box">
+          <div class="top"><span>紙上追蹤 · Paper</span><span id="modelDate">2026-12-18</span></div>
+          <h3 id="modelTitle">閘門關閉，空手等待</h3>
+          <p id="modelDesc">ext 影子追蹤運行中（每筆冒險 0.3%）。崩盤閘門關閉期間不開新倉，閘門轉開才評估動量候選。</p>
+          <div class="model-btns">
+            <button class="btn black" data-goto="positions">持倉詳情</button>
+            <button class="btn" data-goto="records">紀錄</button>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row"><span class="ic">◎</span><span class="lab">BTC 價格<small id="priceSrc">BingX 公開行情</small></span><span class="val" id="rowPrice">45,575</span></div>
+          <div class="row"><span class="ic">↘</span><span class="lab">距 90 日高點<small>崩盤閘門門檻 −25%</small></span><span class="val red" id="rowDd">−47.4%</span></div>
+          <div class="row"><span class="ic">≋</span><span class="lab">30 日報酬<small>多單閘門需 &gt; 0</small></span><span class="val red" id="rowRet30">−29.8%</span></div>
+          <div class="row"><span class="ic">⌁</span><span class="lab">多單閘門<small>回落 ≥ −20% 且 30 日報酬 &gt; 0</small></span><span class="val red" id="rowLongGate">關閉</span></div>
+        </div>
+        <div class="stat-duo">
+          <div><div class="k">月中位報酬</div><div class="v">+3.73%</div><div class="d">2023-02 – 2026-12 · 冒險 0.5%</div></div>
+          <div><div class="k">Sharpe / 最大回撤</div><div class="v">1.61</div><div class="d">最大回撤 −10.4%</div></div>
+        </div>
+        <p class="live-line"><span class="dot" id="liveDot2"></span><span id="liveLine">即時行情連線中…</span></p>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>逐年 PF · <span class="en">Annual Profit Factor</span></h2>
+        <p class="hint">延長回測 2020 – 2022（凍結參數）＋主回測全期 · 含交易成本</p>
+        <div class="bars" role="img" aria-label="逐年 PF：2020 年 2.28、2021 年 1.36、2022 年 2.00、主回測全期 2.13">
+          <div class="bar"><span class="bv">2.28</span><div class="col" style="height:96%"></div><span class="by">2020</span></div>
+          <div class="bar"><span class="bv">1.36</span><div class="col" style="height:57%"></div><span class="by">2021</span></div>
+          <div class="bar"><span class="bv">2.00</span><div class="col" style="height:84%"></div><span class="by">2022</span></div>
+          <div class="bar hot"><span class="bv">2.13</span><div class="col" style="height:90%"></div><span class="by">2023–26</span></div>
+        </div>
+        <p class="note" style="margin-top:16px">七年合計 7,389 筆、勝率 32.2%、PF 約 2.09。2021 齊漲牛市是最弱的一年，邊際跨時期成立但獲利集中。</p>
+      </div>
+      <div class="card">
+        <h2>策略指標 · <span class="en">Strategy Stats</span></h2>
+        <p class="hint">主回測 2023-02-12 – 2026-12-07 · 動量腿 5,319 筆＋Vegas 腿 86 筆</p>
+        <div class="rows">
+          <div class="row"><span class="ic">◎</span><span class="lab">勝率<small>低勝率、高盈虧比形狀</small></span><span class="val">33%</span></div>
+          <div class="row"><span class="ic">▦</span><span class="lab">正收益月份<small>逐日盯市口徑</small></span><span class="val">約 80%</span></div>
+          <div class="row"><span class="ic">≋</span><span class="lab">槓桿中位<small>依停損距離決定，逐倉</small></span><span class="val">6.83x</span></div>
+          <div class="row"><span class="ic">⌁</span><span class="lab">同時持倉中位<small>約 9 個幣、總停損風險約權益 1.1%</small></span><span class="val">29 tranche</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 回測 -->
+  <section class="tab" id="tab-backtest">
+    <div class="metrics">
+      <div class="metric"><div class="k">PROFIT FACTOR</div><div class="v">2.13</div><div class="d">含選擇偏差，前向合理預期 1.4 – 1.8</div></div>
+      <div class="metric"><div class="k">勝率 WIN RATE</div><div class="v">33%</div><div class="d">5,405 筆 · 靠肥尾贏家獲利</div></div>
+      <div class="metric"><div class="k">月中位報酬</div><div class="v">+3.73%</div><div class="d">每筆冒險 0.5% 基準 · 正收益月份約 80%</div></div>
+      <div class="metric"><div class="k">最大回撤 / 夏普</div><div class="v">−10.4%</div><div class="d">夏普約 1.61（月報酬年化）</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>與買入持有比較 · <span class="en">vs Buy &amp; Hold</span></h2>
+        <p class="hint">2023-02 – 2026-12 · 策略含成本與資金費率</p>
+        <table>
+          <tr><th></th><th>總報酬</th><th>最大回撤</th><th>月中位</th></tr>
+          <tr><td><b>ext（冒險 0.5%）</b></td><td>+822%</td><td>−10.4%</td><td>+3.73%</td></tr>
+          <tr><td><b>ext（冒險 0.3%）</b></td><td>+304%</td><td>−6.5%</td><td>+1.9%</td></tr>
+          <tr><td>BTC 買持</td><td>+118%</td><td>−65%</td><td>+2.53%</td></tr>
+          <tr><td>ETH 買持</td><td>−5%</td><td>−72%</td><td>−0.87%</td></tr>
+        </table>
+        <p class="note" style="margin-top:14px">回測起點接近熊市低點且含選擇偏差，+822% 不可當真。贏買持主要靠熊市空單與崩盤閘門，贏的是回撤與穩定度。</p>
+      </div>
+      <div class="card">
+        <h2>逐年最大回撤 · <span class="en">Annual Drawdown</span></h2>
+        <p class="hint">每筆冒險 0.3% · 動量腿平倉日加權近似</p>
+        <div class="bars" role="img" aria-label="逐年最大回撤：2023 年負 6.5%、2024 年負 5.3%、2025 年負 4.2%、2026 年負 5.9%">
+          <div class="bar"><span class="bv">−6.5%</span><div class="col" style="height:92%"></div><span class="by">2023</span></div>
+          <div class="bar"><span class="bv">−5.3%</span><div class="col" style="height:75%"></div><span class="by">2024</span></div>
+          <div class="bar"><span class="bv">−4.2%</span><div class="col" style="height:60%"></div><span class="by">2025</span></div>
+          <div class="bar hot"><span class="bv">−5.9%</span><div class="col" style="height:84%"></div><span class="by">2026</span></div>
+        </div>
+        <p class="note" style="margin-top:16px">四年皆在 −10% 內。持有超過 28 天的 5.1% 交易貢獻約 77% 淨利，肥尾依賴明確——砍掉長尾，策略就不成立。</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>回測口徑</h2>
+      <p class="note" style="margin:10px 0 0">資料取自 BingX 公開 API：4h K 線（丟未收盤）、24h 成交額流動性前 140 再以 30 日篩前 30、premiumIndex 資金費率。成本每邊 0.07%（點差未獨立建模），資金費率照實際扣。延長回測以凍結參數拉回 2020 年：2020–2022 共 2,070 筆、PF 2.02、回撤 −13.9%，逐年 PF 2.28 / 1.36 / 2.00。回測為歷史模擬結果，不代表未來績效。</p>
+    </div>
+  </section>
+
+  <!-- 持倉 -->
+  <section class="tab" id="tab-positions">
+    <div class="grid">
+      <div class="main-card" style="min-height:300px">
+        <div class="kicker"><span>◎ 紙上持倉</span><span>·</span><span>Paper Positions</span></div>
+        <h2 id="posHeadline">閘門關閉，無新倉</h2>
+        <p class="desc" id="posDesc">公開頁不連接任何交易帳戶。ext 影子追蹤以每筆冒險 0.3% 紙上運行，崩盤閘門關閉期間不開新倉；閘門轉開後才評估動量排名候選。</p>
+        <div class="big-num"><span id="posDd">−47.4%</span><span class="tag">距 90 日高點</span></div>
+        <p class="big-cap">BTC <span id="posPrice">45,575</span> · 閘門門檻 −25% · <span id="posUpdated">即時更新中</span></p>
+        <div class="orbit" aria-hidden="true">
+          <svg width="340" height="340" viewBox="0 0 340 340">
+            <g fill="none" stroke="#3a3a36" stroke-width="1" stroke-dasharray="1 7" stroke-linecap="round">
+              <circle cx="170" cy="170" r="62"/><circle cx="170" cy="170" r="96"/>
+              <circle cx="170" cy="170" r="130"/><circle cx="170" cy="170" r="160"/>
+            </g>
+            <g fill="#e8e8e2"><circle cx="232" cy="170" r="2.6"/><circle cx="266" cy="170" r="2.6"/><circle cx="170" cy="74" r="2.2"/><circle cx="300" cy="170" r="2.6"/><circle cx="78" cy="78" r="2.2"/></g>
+          </svg>
+          <div class="core"><div class="disc"><div><b>BTC</b><span>永續合約</span></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>組合風險 · <span class="en">Portfolio Risk</span></h2>
+        <p class="hint">回測期間同時持倉統計（7 個交錯 tranche）</p>
+        <div class="rows">
+          <div class="row"><span class="ic">◎</span><span class="lab">同時持倉中位<small>約 9 個幣</small></span><span class="val">29 tranche</span></div>
+          <div class="row"><span class="ic">≋</span><span class="lab">總停損風險中位<small>最大 4.32% · 單筆冒險遠非組合風險</small></span><span class="val">權益 1.1%</span></div>
+          <div class="row"><span class="ic">⌁</span><span class="lab">持倉幣平均相關<small>有效獨立幣數僅約 1.47</small></span><span class="val">0.636</span></div>
+          <div class="row"><span class="ic">↘</span><span class="lab">影子追蹤冒險<small>每筆 · 不下真單、不自動放大</small></span><span class="val">0.3%</span></div>
+        </div>
+        <p class="note" style="margin-top:14px">五項監控（PF 下降、滑價異常、勝率偏離、回撤超標、訊號失效）任三項同時觸發，暫停新訊號。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 紀錄 -->
+  <section class="tab" id="tab-records">
+    <div class="card">
+      <h2>研發與追蹤紀錄 · <span class="en">Records</span></h2>
+      <p class="hint">假設事先宣告、門檻不事後改、已否決機制不重測</p>
+      <div class="timeline">
+        <div class="tl"><span class="date">2026-12-15</span><div><h3>H1 + H9 前向紙上驗證啟動</h3><p>廣度 thrust（H1）與 DVOL 極端反轉（H9）兩袖套分開記帳、不回溯未啟動期間。H9 在 2020–2022 凍結驗證 PF 2.58、與 ext 相關 −0.16；H10 不成立已剔除。</p></div></div>
+        <div class="tl"><span class="date">2026-12-14</span><div><h3>ext 影子追蹤啟動</h3><p>規格 44 版凍結、每筆冒險 0.3%、每日檢查。100 筆平倉為檢查點，邊界 PF 1.2–1.5 須延長至約 300 筆再裁決；首月為負機率約 28% 屬預期，不中途調參。</p></div></div>
+        <div class="tl"><span class="date">2026-12-14</span><div><h3>延長回測至 2020 年</h3><p>幣安永續公開數據、凍結參數：2020–2022 共 2,070 筆、勝率 31.7%、PF 2.02、回撤 −13.9%。七年合計 7,389 筆、PF 約 2.09，前向預期維持 PF 1.4–1.8 不上修。</p></div></div>
+        <div class="tl"><span class="date">2026-12-14</span><div><h3>槓桿公式全鏈驗證</h3><p>逐倉，槓桿 = min(10, 1 / (3 × 停損距離 + 0.5%))，中位約 6.83 倍；5,405 筆爆倉距離至少停損 3 倍、違規 0 筆。槓桿依停損距離與爆倉緩衝決定，不是報酬放大器。</p></div></div>
+        <div class="tl"><span class="date">2026-12-13</span><div><h3>Vegas 左側紙上模擬啟動</h3><p>BTC / ETH / SOL 4h、原版與勝率 70% 候選 A 版並行獨立記帳，任一版滿 30 筆平倉交完整統計，不下真單。</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 策略說明 -->
+  <section class="tab" id="tab-strategy">
+    <div class="steps">
+      <div class="step"><div class="no">01 · UNIVERSE</div><h3>流動性選幣</h3><p>24h 成交額前 140 名，再以 30 日成交額篩出前 30 名作為交易宇宙。資料來自 BingX 公開 API，4h K 線丟棄未收盤棒。</p></div>
+      <div class="step"><div class="no">02 · SIGNAL</div><h3>動量排名多空</h3><p>以 20 / 30 / 45 日報酬排名合成動量分數，強者做多、弱者做空，7 個 tranche 交錯進場分散時點；另有 Vegas 腿 86 筆。邊際在廣度不在精準——過濾越嚴，肥尾贏家砍得越多。</p></div>
+      <div class="step"><div class="no">03 · GATE</div><h3>BTC 崩盤閘門</h3><p>BTC 距 90 日高點回落超過 <code>−25%</code> 時崩盤閘門關閉，不開新倉；多單另需回落 ≥ <code>−20%</code> 且 30 日報酬 &gt; 0。本頁閘門狀態由即時行情自動計算。</p></div>
+      <div class="step"><div class="no">04 · RISK</div><h3>冒險與槓桿</h3><p>影子追蹤每筆冒險權益 <code>0.3%</code>。槓桿 = <code>min(10, 1 / (3 × 停損距離 + 0.5%))</code>，逐倉，爆倉距離至少停損 3 倍。存活由每筆冒險比例決定，不靠槓桿放大報酬。</p></div>
+      <div class="step"><div class="no">05 · COST</div><h3>成本照算</h3><p>回測扣每邊 0.07%（手續費＋滑價，點差未獨立建模）與實際資金費率。成本不算，PF 都是假的。</p></div>
+      <div class="step"><div class="no">06 · GOVERNANCE</div><h3>監控與暫停</h3><p>每日檢查 PF、滑價、勝率、回撤與訊號優勢，五項任三項同時異常就暫停新訊號。新假設事先宣告、walk-forward 驗證、與 ext 低相關才晉級，不事後改門檻。</p></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>誠實邊界</h2>
+      <p class="note" style="margin:10px 0 0">主回測 PF 2.13 含選擇偏差，前向合理預期 PF 1.4–1.8、夏普約 0.8–1.1。目前所有追蹤皆為紙上／影子驗證，未證明前不下真單。本頁不連接任何交易帳戶、不提供投資建議；回測為歷史模擬結果，不代表未來績效，加密貨幣合約有爆倉風險。</p>
+    </div>
+  </section>
+
+  <footer>
+    持倉與紀錄為紙上模型，依策略邏輯以公開行情模擬計算，非實際帳戶數據。<br>
+    回測為歷史模擬結果，不代表未來績效。行情每 60 秒自動更新（<span id="footSrc">BingX 公開 API</span>）。
+  </footer>
+</div>
+
+<script>
+(function(){
+  // ---- theme ----
+  var root=document.documentElement, themeBtn=document.getElementById('themeBtn');
+  function setTheme(t){
+    root.setAttribute('data-theme',t);
+    themeBtn.textContent = t==='dark' ? '☀ 淺色' : '☾ 深色';
+  }
+  setTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  themeBtn.addEventListener('click',function(){
+    setTheme(root.getAttribute('data-theme')==='dark' ? 'light' : 'dark');
+  });
+
+  // ---- tabs ----
+  var navBtns=document.querySelectorAll('#nav button');
+  function showTab(name){
+    navBtns.forEach(function(b){ b.classList.toggle('on', b.dataset.tab===name); });
+    document.querySelectorAll('section.tab').forEach(function(s){
+      s.classList.toggle('on', s.id==='tab-'+name);
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  navBtns.forEach(function(b){ b.addEventListener('click',function(){ showTab(b.dataset.tab); }); });
+  document.querySelectorAll('[data-goto]').forEach(function(b){
+    b.addEventListener('click',function(){ showTab(b.dataset.goto); });
+  });
+
+  // ---- date labels ----
+  var now=new Date();
+  var days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('todayLabel').textContent =
+    days[now.getDay()]+', '+months[now.getMonth()]+' '+now.getDate();
+  document.getElementById('modelDate').textContent =
+    now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+
+  // ---- live BTC + gate ----
+  // Primary: BingX public API. Fallback: OKX public API (same BTC perp market)
+  // if the browser request to BingX is blocked.
+  var fmt=function(n){ return Math.round(n).toLocaleString('en-US'); };
+  var pct=function(x){ return (x>0?'+':'')+(x*100).toFixed(1)+'%'; };
+  var pctMinus=function(x){ return (x*100).toFixed(1).replace('-','−')+'%'; };
+
+  function render(d){
+    var price=d.price, chg=d.chg24, dd=d.dd90, ret30=d.ret30;
+    var crash = dd < -0.25;
+    var longGate = (dd >= -0.20) && (ret30 > 0);
+    var t=new Date();
+    var hh=String(t.getHours()).padStart(2,'0'), mm=String(t.getMinutes()).padStart(2,'0'), ss=String(t.getSeconds()).padStart(2,'0');
+
+    document.getElementById('btcPill').textContent=fmt(price);
+    document.getElementById('btcSub').textContent=fmt(price);
+    document.getElementById('btcChg').textContent='24h '+pct(chg);
+    document.getElementById('rowPrice').textContent=fmt(price);
+    document.getElementById('posPrice').textContent=fmt(price);
+
+    var rowDd=document.getElementById('rowDd');
+    rowDd.textContent=pctMinus(dd); rowDd.className='val '+(crash?'red':'green');
+    document.getElementById('posDd').textContent=pctMinus(dd);
+    var rowRet=document.getElementById('rowRet30');
+    rowRet.textContent=pctMinus(ret30); rowRet.className='val '+(ret30>0?'green':'red');
+    var rowLg=document.getElementById('rowLongGate');
+    rowLg.textContent=longGate?'開啟':'關閉'; rowLg.className='val '+(longGate?'green':'red');
+
+    document.getElementById('gatePill').textContent='崩盤閘門：'+(crash?'關閉':'開啟');
+    document.getElementById('legendGate').textContent=crash?'崩盤閘門關閉':'崩盤閘門開啟';
+    document.getElementById('gateHeadline').textContent=crash?'閘門關閉，不開新倉':'閘門開啟，評估候選';
+    document.getElementById('gateDesc').textContent=crash
+      ? 'BTC 距 90 日高點回落 '+pctMinus(dd)+'，跌破 −25% 崩盤閘門。閘門關閉期間只監控、不進場，等回落收斂到 −25% 以內才恢復評估。'
+      : 'BTC 距 90 日高點回落 '+pctMinus(dd)+'，在 −25% 崩盤閘門之內。動量排名候選可評估進場，多單閘門'+(longGate?'已開啟':'未開啟（需回落 ≥ −20% 且 30 日報酬 > 0）')+'。';
+    document.getElementById('modelTitle').textContent=crash?'閘門關閉，空手等待':'閘門開啟，紙上評估中';
+    document.getElementById('modelDesc').textContent=crash
+      ? 'ext 影子追蹤運行中（每筆冒險 0.3%）。崩盤閘門關閉期間不開新倉，閘門轉開才評估動量候選。'
+      : 'ext 影子追蹤運行中（每筆冒險 0.3%）。崩盤閘門開啟，依動量排名評估紙上候選，不下真單。';
+    document.getElementById('posHeadline').textContent=crash?'閘門關閉，無新倉':'閘門開啟，紙上評估';
+    document.getElementById('posDesc').textContent=crash
+      ? '公開頁不連接任何交易帳戶。ext 影子追蹤以每筆冒險 0.3% 紙上運行，崩盤閘門關閉期間不開新倉；閘門轉開後才評估動量排名候選。'
+      : '公開頁不連接任何交易帳戶。ext 影子追蹤以每筆冒險 0.3% 紙上運行，崩盤閘門開啟期間依動量排名評估候選，不下真單。';
+    document.getElementById('posUpdated').textContent='更新於 '+hh+':'+mm+':'+ss;
+    document.getElementById('liveLine').textContent=
+      d.source+' 即時行情 · 更新於 '+hh+':'+mm+':'+ss+' · 每 60 秒自動刷新';
+    document.getElementById('srcLabel').textContent=d.source+' 即時';
+    document.getElementById('priceSrc').textContent=d.source+' 公開行情';
+    document.getElementById('footSrc').textContent=d.source+' 公開 API';
+    document.getElementById('liveDot').className='dot';
+    document.getElementById('liveDot2').className='dot';
+  }
+
+  function gateFromCloses(closes){ // closes: newest first, daily
+    var hi=Math.max.apply(null, closes.slice(0,90));
+    return { dd90: closes[0]/hi - 1, ret30: closes[0]/closes[30] - 1 };
+  }
+
+  function fetchBingX(){
+    var base='https://open-api.bingx.com';
+    return Promise.all([
+      fetch(base+'/openApi/swap/v2/quote/ticker?symbol=BTC-USDT').then(function(r){ if(!r.ok) throw 0; return r.json(); }),
+      fetch(base+'/openApi/swap/v3/quote/klines?symbol=BTC-USDT&interval=1d&limit=91').then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    ]).then(function(res){
+      var tk=res[0].data, kl=res[1].data;
+      var closes=kl.map(function(k){ return parseFloat(k.close); });
+      var g=gateFromCloses(closes);
+      return { source:'BingX', price:parseFloat(tk.lastPrice),
+               chg24:parseFloat(tk.priceChangePercent)/100, dd90:g.dd90, ret30:g.ret30 };
+    });
+  }
+
+  function fetchOKX(){
+    var base='https://www.okx.com/api/v5/market';
+    return Promise.all([
+      fetch(base+'/ticker?instId=BTC-USDT-SWAP').then(function(r){ if(!r.ok) throw 0; return r.json(); }),
+      fetch(base+'/candles?instId=BTC-USDT-SWAP&bar=1D&limit=91').then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    ]).then(function(res){
+      var tk=res[0].data[0], kl=res[1].data;
+      var closes=kl.map(function(k){ return parseFloat(k[4]); });
+      closes[0]=parseFloat(tk.last);
+      var g=gateFromCloses(closes);
+      return { source:'OKX', price:parseFloat(tk.last),
+               chg24:parseFloat(tk.last)/parseFloat(tk.open24h)-1, dd90:g.dd90, ret30:g.ret30 };
+    });
+  }
+
+  var failures=0;
+  function refresh(){
+    fetchBingX().catch(fetchOKX).then(function(d){
+      failures=0; render(d);
+    }).catch(function(){
+      failures++;
+      document.getElementById('liveDot').className='dot off';
+      document.getElementById('liveDot2').className='dot off';
+      document.getElementById('liveLine').textContent=
+        '即時行情暫時連不上，顯示最後快照（2026-12-18 00:24），60 秒後自動重試';
+    });
+  }
+  refresh();
+  setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden) refresh();
+  });
+})();
+</script>
+</body>
+</html>
